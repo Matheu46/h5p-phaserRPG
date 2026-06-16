@@ -1,0 +1,28 @@
+{
+  "title": "Phaser RPG Prototype",
+  "description": "Prototype testing Phaser 3 integration with H5P.",
+  "majorVersion": 1,
+  "minorVersion": 0,
+  "patchVersion": 0,
+  "runnable": 1,
+  "author": "Your Name",
+  "license": "MIT",
+  "machineName": "H5P.PhaserRPGPrototype",
+  "coreApi": {
+    "majorVersion": 1,
+    "minorVersion": 24
+  },
+  "preloadedJs": [
+    {
+      "path": "js/phaser.min.js"
+    },
+    {
+      "path": "js/h5p-phaser-rpg.js"
+    }
+  ],
+  "preloadedCss": [
+    {
+      "path": "css/style.css"
+    }
+  ]
+}

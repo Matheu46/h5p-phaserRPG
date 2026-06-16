@@ -1,0 +1,50 @@
+[
+  {
+    "name": "characterName",
+    "type": "text",
+    "label": "Nome do Personagem",
+    "default": "Heroi"
+  },
+  {
+    "name": "movementSpeed",
+    "type": "number",
+    "label": "Velocidade de Movimento",
+    "default": 200,
+    "min": 50,
+    "max": 500
+  },
+  {
+    "name": "backgroundColor",
+    "type": "text",
+    "label": "Cor de Fundo do Cenário",
+    "default": "#000000"
+  },
+  {
+    "name": "interactionPoint",
+    "type": "group",
+    "label": "Ponto de Interação",
+    "fields": [
+      {
+        "name": "x",
+        "type": "number",
+        "label": "Posição X",
+        "default": 400
+      },
+      {
+        "name": "y",
+        "type": "number",
+        "label": "Posição Y",
+        "default": 300
+      },
+      {
+        "name": "action",
+        "type": "library",
+        "label": "Exercício / Ação",
+        "options": [
+          "H5P.MultipleChoice 1.6",
+          "H5P.TrueFalse 1.8"
+        ]
+      }
+    ]
+  }
+]

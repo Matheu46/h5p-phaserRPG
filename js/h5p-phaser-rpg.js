@@ -1,0 +1,304 @@
+var H5P = H5P || {};
+
+H5P.PhaserRPGPrototype = (function ($) {
+  /**
+   * Constructor function.
+   *
+   * @param {object} params Options for this library.
+   * @param {int} contentId The content ID
+   * @param {object} extras Extras.
+   */
+  function PhaserRPGPrototype(params, contentId, extras) {
+    // Mescla os parâmetros vindos do editor (semantics) com os valores default
+    this.params = $.extend(true, {
+      characterName: 'Heroi',
+      movementSpeed: 200,
+      backgroundColor: '#000000'
+    }, params);
+
+    this.contentId = contentId;
+    this.extras = extras;
+
+    // Registra o listener nativo do H5P para lidar com redimensionamento de janela
+    this.on('resize', this.resize, this);
+  }
+
+  /**
+   * Método Attach, chamado pelo framework do H5P para inserir o conteúdo na página.
+   *
+   * @param {jQuery} $container O contêiner onde o conteúdo deve ser renderizado
+   */
+  PhaserRPGPrototype.prototype.attach = function ($container) {
+    var self = this;
+    this.$container = $container;
+
+    $container.css('position', 'relative');
+
+    // Cria a div wrapper dedicada para o jogo do Phaser
+    this.$gameContainer = $('<div>', {
+      'class': 'h5p-phaser-game-container',
+      css: {
+        width: '100%',
+        height: '400px',
+        overflow: 'hidden'
+      }
+    });
+
+    // Cria os elementos do Modal
+    this.$modalOverlay = $('<div>', {
+      'class': 'h5p-phaser-modal-overlay'
+    });
+
+    this.$modalContentArea = $('<div>', {
+      'class': 'h5p-phaser-modal-content'
+    });
+
+    this.$modalOverlay.append(this.$modalContentArea);
+
+    $container.append(this.$gameContainer);
+    $container.append(this.$modalOverlay);
+
+    // Função para mostrar a interação (subconteúdo H5P)
+    this.showInteraction = function () {
+      // Mostra a div do Modal
+      self.$modalOverlay.css('display', 'flex');
+      self.$modalContentArea.empty(); // Limpa o container antes de instanciar novo conteúdo
+
+      var interactionPoint = self.params.interactionPoint;
+      if (!interactionPoint || !interactionPoint.action) {
+        // Se não houver configuração de ação, apenas retoma
+        self.closeInteraction(true);
+        return;
+      }
+
+      // Instancia o subconteúdo usando a API nativa
+      var instance = H5P.newRunnable(interactionPoint.action, self.contentId, self.$modalContentArea, true, { parent: self });
+
+      if (instance) {
+        // Escuta os eventos do subconteúdo
+        instance.on('xAPI', function (event) {
+          // Verifica se é evento de "answered", "completed" ou se tem score
+          var verb = event.getVerb();
+          var hasScore = event.getScore() !== null;
+
+          if (verb === 'answered' || verb === 'completed' || hasScore) {
+            // Verifica se o evento indica sucesso
+            var isSuccess = false;
+
+            var score = event.getScore();
+            var maxScore = event.getMaxScore();
+            if (score !== null && maxScore !== null && maxScore > 0) {
+              isSuccess = (score === maxScore);
+            } else if (event.data && event.data.statement && event.data.statement.result) {
+              isSuccess = event.data.statement.result.success === true;
+            }
+
+            if (isSuccess) {
+              // Se acertou, fecha modal, destrói alvo e retoma jogo
+              self.closeInteraction(true);
+            }
+          }
+        });
+      }
+    };
+
+    this.closeInteraction = function (success) {
+      self.$modalOverlay.css('display', 'none');
+      if (self.game && self.game.scene) {
+        var mainScene = self.game.scene.getScene('MainScene');
+        if (mainScene) {
+          if (success) {
+            // Destruir alvo se acertou
+            mainScene.destroyTarget();
+          }
+          mainScene.physics.resume();
+        }
+      }
+    };
+
+    // Definição da BootScene (Cena inicial, ideal para carregar assets futuramente)
+    var BootScene = new Phaser.Class({
+      Extends: Phaser.Scene,
+      initialize: function BootScene() {
+        Phaser.Scene.call(this, { key: 'BootScene' });
+      },
+      preload: function () {
+        // Pega o caminho absoluto da biblioteca no H5P para evitar erro 404
+        var libPath = H5P.getLibraryPath('H5P.PhaserRPGPrototype');
+        this.load.spritesheet('player', libPath + '/images/player_spritesheet.png', { frameWidth: 24, frameHeight: 24 });
+      },
+      create: function () {
+        this.scene.start('MainScene');
+      }
+    });
+
+    // Definição da MainScene (Onde a lógica do jogo acontece)
+    var MainScene = new Phaser.Class({
+      Extends: Phaser.Scene,
+      initialize: function MainScene() {
+        Phaser.Scene.call(this, { key: 'MainScene' });
+      },
+      create: function () {
+        // Recupera os parâmetros do H5P através do registry global do Phaser
+        var charName = this.registry.get('characterName');
+        var speed = this.registry.get('movementSpeed');
+        var bgColor = this.registry.get('backgroundColor');
+
+        // Aplica a cor de fundo escolhida no editor
+        this.cameras.main.setBackgroundColor(bgColor);
+
+        var h5pInstance = this.registry.get('h5pInstance');
+        var startX = h5pInstance.params.startX || this.cameras.main.centerX;
+        var startY = h5pInstance.params.startY || this.cameras.main.centerY;
+
+        // Cria o jogador usando o spritesheet
+        this.player = this.physics.add.sprite(startX, startY, 'player');
+        this.player.setCollideWorldBounds(true);
+
+        // Cria as animações do jogador
+        this.anims.create({
+          key: 'walk-down',
+          frames: this.anims.generateFrameNumbers('player', { start: 0, end: 2 }),
+          frameRate: 10,
+          repeat: -1
+        });
+        this.anims.create({
+          key: 'walk-left',
+          frames: this.anims.generateFrameNumbers('player', { start: 3, end: 5 }),
+          frameRate: 10,
+          repeat: -1
+        });
+        this.anims.create({
+          key: 'walk-right',
+          frames: this.anims.generateFrameNumbers('player', { start: 6, end: 8 }),
+          frameRate: 10,
+          repeat: -1
+        });
+        this.anims.create({
+          key: 'walk-up',
+          frames: this.anims.generateFrameNumbers('player', { start: 9, end: 11 }),
+          frameRate: 10,
+          repeat: -1
+        });
+
+        // Renderiza o texto com o Nome do Personagem
+        this.nameText = this.add.text(this.player.x, this.player.y - 30, charName, {
+          fontFamily: 'Arial',
+          fontSize: '16px',
+          fill: '#ffffff'
+        }).setOrigin(0.5, 1);
+
+        // Configura inputs de teclado
+        this.cursors = this.input.keyboard.createCursorKeys();
+
+        // Armazena a velocidade para o update loop
+        this.movementSpeed = speed;
+
+        var interactionParams = h5pInstance.params.interactionPoint || { x: 400, y: 300 };
+
+        // Cria alvo (quadrado vermelho)
+        this.target = this.add.rectangle(interactionParams.x, interactionParams.y, 40, 40, 0xff0000);
+        this.physics.add.existing(this.target, true); // true para static body
+
+        // Colisão
+        this.physics.add.overlap(this.player, this.target, function () {
+          this.player.body.setVelocity(0);
+          this.physics.pause();
+          h5pInstance.showInteraction();
+        }, null, this);
+      },
+      destroyTarget: function () {
+        if (this.target) {
+          this.target.destroy();
+          this.target = null;
+        }
+      },
+      update: function () {
+        // Zera a velocidade a cada frame
+        this.player.setVelocity(0);
+
+        var isMoving = false;
+
+        // Lida com a movimentação baseada na "Velocidade de Movimento" do H5P
+        if (this.cursors.left.isDown) {
+          this.player.setVelocityX(-this.movementSpeed);
+          this.player.anims.play('walk-left', true);
+          isMoving = true;
+        } else if (this.cursors.right.isDown) {
+          this.player.setVelocityX(this.movementSpeed);
+          this.player.anims.play('walk-right', true);
+          isMoving = true;
+        } else if (this.cursors.up.isDown) {
+          this.player.setVelocityY(-this.movementSpeed);
+          this.player.anims.play('walk-up', true);
+          isMoving = true;
+        } else if (this.cursors.down.isDown) {
+          this.player.setVelocityY(this.movementSpeed);
+          this.player.anims.play('walk-down', true);
+          isMoving = true;
+        }
+
+        // Estado Idle (Parado)
+        if (!isMoving) {
+          this.player.anims.stop();
+          this.player.setFrame(1);
+        }
+
+        // Faz o nome seguir o jogador
+        this.nameText.setPosition(this.player.x, this.player.y - 30);
+      }
+    });
+
+    // Configuração de inicialização do Phaser
+    var config = {
+      type: Phaser.AUTO,
+      parent: this.$gameContainer.get(0), // Anexa diretamente à div wrapper DOM
+      width: this.$gameContainer.width(),
+      height: 400,
+      physics: {
+        default: 'arcade',
+        arcade: {
+          gravity: { y: 0 },
+          debug: false
+        }
+      },
+      scene: [BootScene, MainScene]
+    };
+
+    // Inicializa a instância do jogo
+    this.game = new Phaser.Game(config);
+
+    // Injeta os parâmetros do editor H5P no registry do Phaser para uso global
+    this.game.registry.set('h5pInstance', this);
+    this.game.registry.set('characterName', this.params.characterName);
+    this.game.registry.set('movementSpeed', this.params.movementSpeed);
+    this.game.registry.set('backgroundColor', this.params.backgroundColor);
+
+    // Dispara um resize inicial para garantir o alinhamento
+    this.trigger('resize');
+  };
+
+  /**
+   * Tratamento do evento de redimensionamento responsivo.
+   * Garante que o canvas do Phaser acompanhe mudanças de tela ou iframes do H5P.
+   */
+  PhaserRPGPrototype.prototype.resize = function () {
+    if (!this.$container || !this.$gameContainer || !this.game) {
+      return;
+    }
+
+    var width = this.$container.width();
+    var height = 400; // Aqui você pode implementar uma lógica de proporção (aspect ratio) se preferir
+
+    // Atualiza o CSS da wrapper
+    this.$gameContainer.css({
+      width: width + 'px',
+      height: height + 'px'
+    });
+
+    // Avisa ao Phaser para recalcular as dimensões do Canvas interno
+    this.game.scale.resize(width, height);
+  };
+
+  return PhaserRPGPrototype;
+})(H5P.jQuery);
