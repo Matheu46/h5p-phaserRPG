@@ -110,6 +110,19 @@ H5P.PhaserRPGPrototype = (function ($) {
           if (success) {
             // Destruir alvo se acertou
             mainScene.destroyTarget();
+            
+            // Lógica de inventário
+            if (self.params.interactionPoint && self.params.interactionPoint.rewardItem) {
+              var rewardItem = self.params.interactionPoint.rewardItem;
+              if (rewardItem.trim() !== '') {
+                var inventory = self.game.registry.get('inventory') || [];
+                if (inventory.indexOf(rewardItem) === -1) {
+                  inventory.push(rewardItem);
+                  self.game.registry.set('inventory', inventory);
+                }
+                mainScene.showRewardFeedback(rewardItem);
+              }
+            }
           }
           mainScene.physics.resume();
         }
@@ -241,6 +254,26 @@ H5P.PhaserRPGPrototype = (function ($) {
           this.target = null;
         }
       },
+      showRewardFeedback: function (itemName) {
+        var feedbackText = this.add.text(this.player.x, this.player.y, '+ ' + itemName, {
+          fontFamily: 'Arial',
+          fontSize: '20px',
+          fill: '#00ff00',
+          stroke: '#000000',
+          strokeThickness: 3
+        }).setOrigin(0.5, 1);
+
+        this.tweens.add({
+          targets: feedbackText,
+          y: '-=50',
+          alpha: 0,
+          duration: 1500,
+          ease: 'Power2',
+          onComplete: function () {
+            feedbackText.destroy();
+          }
+        });
+      },
       update: function () {
         // Zera a velocidade a cada frame
         this.player.setVelocity(0);
@@ -295,6 +328,7 @@ H5P.PhaserRPGPrototype = (function ($) {
 
     // Inicializa a instância do jogo
     this.game = new Phaser.Game(config);
+    this.game.registry.set('inventory', []);
 
     // Resolve caminho do background
     var bgUrl = null;

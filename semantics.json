@@ -44,6 +44,13 @@
           "H5P.MultipleChoice 1.6",
           "H5P.TrueFalse 1.8"
         ]
+      },
+      {
+        "name": "rewardItem",
+        "type": "text",
+        "label": "Nome do Item de Recompensa (Opcional)",
+        "optional": true,
+        "description": "Se preenchido, o jogador ganhará este item ao acertar a questão."
       }
     ]
   },
