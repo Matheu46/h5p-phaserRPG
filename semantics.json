@@ -46,5 +46,53 @@
         ]
       }
     ]
+  },
+  {
+    "name": "scenario",
+    "type": "group",
+    "label": "Cenário",
+    "fields": [
+      {
+        "name": "backgroundImage",
+        "type": "image",
+        "label": "Imagem de Fundo"
+      },
+      {
+        "name": "collisionZones",
+        "type": "list",
+        "label": "Zonas de Colisão",
+        "entity": "Zona de Colisão",
+        "field": {
+          "type": "group",
+          "name": "zone",
+          "fields": [
+            {
+              "name": "x",
+              "type": "number",
+              "label": "X",
+              "default": 0
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "label": "Y",
+              "default": 0
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "label": "Largura",
+              "default": 50
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "label": "Altura",
+              "default": 50
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

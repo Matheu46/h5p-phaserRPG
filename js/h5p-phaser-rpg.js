@@ -126,6 +126,11 @@ H5P.PhaserRPGPrototype = (function ($) {
         // Pega o caminho absoluto da biblioteca no H5P para evitar erro 404
         var libPath = H5P.getLibraryPath('H5P.PhaserRPGPrototype');
         this.load.spritesheet('player', libPath + '/images/player_spritesheet.png', { frameWidth: 24, frameHeight: 24 });
+
+        var bgUrl = this.registry.get('bgUrl');
+        if (bgUrl) {
+          this.load.image('background', bgUrl);
+        }
       },
       create: function () {
         this.scene.start('MainScene');
@@ -146,6 +151,13 @@ H5P.PhaserRPGPrototype = (function ($) {
 
         // Aplica a cor de fundo escolhida no editor
         this.cameras.main.setBackgroundColor(bgColor);
+
+        var bgImage;
+        if (this.textures.exists('background')) {
+          bgImage = this.add.image(0, 0, 'background').setOrigin(0, 0);
+          this.physics.world.setBounds(0, 0, bgImage.width, bgImage.height);
+          this.cameras.main.setBounds(0, 0, bgImage.width, bgImage.height);
+        }
 
         var h5pInstance = this.registry.get('h5pInstance');
         var startX = h5pInstance.params.startX || this.cameras.main.centerX;
@@ -206,6 +218,22 @@ H5P.PhaserRPGPrototype = (function ($) {
           this.physics.pause();
           h5pInstance.showInteraction();
         }, null, this);
+
+        this.cameras.main.startFollow(this.player);
+
+        // Zonas de colisão
+        var collisionZones = this.registry.get('collisionZones') || [];
+        this.walls = this.physics.add.staticGroup();
+
+        collisionZones.forEach(function (zona) {
+          if (zona) {
+            var wall = this.add.zone(zona.x, zona.y, zona.width, zona.height).setOrigin(0, 0);
+            this.physics.add.existing(wall, true);
+            this.walls.add(wall);
+          }
+        }, this);
+
+        this.physics.add.collider(this.player, this.walls);
       },
       destroyTarget: function () {
         if (this.target) {
@@ -268,11 +296,25 @@ H5P.PhaserRPGPrototype = (function ($) {
     // Inicializa a instância do jogo
     this.game = new Phaser.Game(config);
 
+    // Resolve caminho do background
+    var bgUrl = null;
+    var collisionZones = [];
+    if (this.params.scenario) {
+      if (this.params.scenario.backgroundImage && this.params.scenario.backgroundImage.path) {
+        bgUrl = H5P.getPath(this.params.scenario.backgroundImage.path, this.contentId);
+      }
+      if (this.params.scenario.collisionZones) {
+        collisionZones = this.params.scenario.collisionZones;
+      }
+    }
+
     // Injeta os parâmetros do editor H5P no registry do Phaser para uso global
     this.game.registry.set('h5pInstance', this);
     this.game.registry.set('characterName', this.params.characterName);
     this.game.registry.set('movementSpeed', this.params.movementSpeed);
     this.game.registry.set('backgroundColor', this.params.backgroundColor);
+    this.game.registry.set('bgUrl', bgUrl);
+    this.game.registry.set('collisionZones', collisionZones);
 
     // Dispara um resize inicial para garantir o alinhamento
     this.trigger('resize');
