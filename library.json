@@ -12,6 +12,13 @@
     "majorVersion": 1,
     "minorVersion": 24
   },
+  "editorDependencies": [
+    {
+      "machineName": "H5PEditor.PhaserCollisionMap",
+      "majorVersion": 1,
+      "minorVersion": 0
+    }
+  ],
   "preloadedJs": [
     {
       "path": "js/phaser.min.js"

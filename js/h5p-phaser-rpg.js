@@ -124,7 +124,7 @@ H5P.PhaserRPGPrototype = (function ($) {
       },
       preload: function () {
         // Pega o caminho absoluto da biblioteca no H5P para evitar erro 404
-        var libPath = H5P.getLibraryPath('H5P.PhaserRPGPrototype');
+        var libPath = H5P.getLibraryPath('H5P.PhaserRPGPrototype-1.0');
         this.load.spritesheet('player', libPath + '/images/player_spritesheet.png', { frameWidth: 24, frameHeight: 24 });
 
         var bgUrl = this.registry.get('bgUrl');
@@ -303,8 +303,12 @@ H5P.PhaserRPGPrototype = (function ($) {
       if (this.params.scenario.backgroundImage && this.params.scenario.backgroundImage.path) {
         bgUrl = H5P.getPath(this.params.scenario.backgroundImage.path, this.contentId);
       }
-      if (this.params.scenario.collisionZones) {
-        collisionZones = this.params.scenario.collisionZones;
+      if (this.params.scenario.collisionZonesMap) {
+        try {
+          collisionZones = JSON.parse(this.params.scenario.collisionZonesMap);
+        } catch (e) {
+          collisionZones = [];
+        }
       }
     }
 
