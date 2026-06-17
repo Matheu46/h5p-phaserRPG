@@ -158,25 +158,25 @@ H5P.PhaserRPGPrototype = (function ($) {
         // Cria as animações do jogador
         this.anims.create({
           key: 'walk-down',
-          frames: this.anims.generateFrameNumbers('player', { start: 0, end: 2 }),
+          frames: this.anims.generateFrameNumbers('player', { start: 4, end: 7 }),
           frameRate: 10,
           repeat: -1
         });
         this.anims.create({
           key: 'walk-left',
-          frames: this.anims.generateFrameNumbers('player', { start: 3, end: 5 }),
+          frames: this.anims.generateFrameNumbers('player', { start: 12, end: 15 }),
           frameRate: 10,
           repeat: -1
         });
         this.anims.create({
           key: 'walk-right',
-          frames: this.anims.generateFrameNumbers('player', { start: 6, end: 8 }),
+          frames: this.anims.generateFrameNumbers('player', { start: 8, end: 11 }),
           frameRate: 10,
           repeat: -1
         });
         this.anims.create({
           key: 'walk-up',
-          frames: this.anims.generateFrameNumbers('player', { start: 9, end: 11 }),
+          frames: this.anims.generateFrameNumbers('player', { start: 0, end: 3 }),
           frameRate: 10,
           repeat: -1
         });
@@ -241,7 +241,7 @@ H5P.PhaserRPGPrototype = (function ($) {
         // Estado Idle (Parado)
         if (!isMoving) {
           this.player.anims.stop();
-          this.player.setFrame(1);
+          this.player.setFrame(6);
         }
 
         // Faz o nome seguir o jogador
