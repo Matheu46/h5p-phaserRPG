@@ -242,11 +242,12 @@ H5P.PhaserRPGPrototype = (function ($) {
           if (zona) {
             var wall = this.add.zone(zona.x, zona.y, zona.width, zona.height).setOrigin(0, 0);
             this.physics.add.existing(wall, true);
+            wall.requiredItem = zona.requiredItem;
             this.walls.add(wall);
           }
         }, this);
 
-        this.physics.add.collider(this.player, this.walls);
+        this.physics.add.collider(this.player, this.walls, this.handleWallCollision, this.processWallCollision, this);
       },
       destroyTarget: function () {
         if (this.target) {
@@ -273,6 +274,41 @@ H5P.PhaserRPGPrototype = (function ($) {
             feedbackText.destroy();
           }
         });
+      },
+      processWallCollision: function (player, wall) {
+        if (!wall.requiredItem) return true;
+        
+        var inventory = this.registry.get('inventory') || [];
+        if (inventory.indexOf(wall.requiredItem) !== -1) {
+          return false; // o jogador tem a chave, ignora a colisão
+        }
+        return true; // não tem a chave, bloqueia
+      },
+      handleWallCollision: function (player, wall) {
+        if (wall.requiredItem) {
+          // debounce manual para não spamar mensagem
+          if (this.lastMessageTime && this.time.now - this.lastMessageTime < 2000) return;
+          this.lastMessageTime = this.time.now;
+
+          var feedbackText = this.add.text(this.player.x, this.player.y - 20, 'Falta: ' + wall.requiredItem, {
+            fontFamily: 'Arial',
+            fontSize: '16px',
+            fill: '#ff0000',
+            stroke: '#000000',
+            strokeThickness: 3
+          }).setOrigin(0.5, 1);
+
+          this.tweens.add({
+            targets: feedbackText,
+            y: '-=30',
+            alpha: 0,
+            duration: 1500,
+            ease: 'Power2',
+            onComplete: function () {
+              feedbackText.destroy();
+            }
+          });
+        }
       },
       update: function () {
         // Zera a velocidade a cada frame
