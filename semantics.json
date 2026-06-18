@@ -20,39 +20,64 @@
     "default": "#000000"
   },
   {
-    "name": "interactionPoint",
-    "type": "group",
-    "label": "Ponto de Interação",
-    "fields": [
-      {
-        "name": "x",
-        "type": "number",
-        "label": "Posição X",
-        "default": 400
-      },
-      {
-        "name": "y",
-        "type": "number",
-        "label": "Posição Y",
-        "default": 300
-      },
-      {
-        "name": "action",
-        "type": "library",
-        "label": "Exercício / Ação",
-        "options": [
-          "H5P.MultipleChoice 1.6",
-          "H5P.TrueFalse 1.8"
-        ]
-      },
-      {
-        "name": "rewardItem",
-        "type": "text",
-        "label": "Nome do Item de Recompensa (Opcional)",
-        "optional": true,
-        "description": "Se preenchido, o jogador ganhará este item ao acertar a questão."
-      }
-    ]
+    "name": "interactionPoints",
+    "type": "list",
+    "label": "Pontos de Interação",
+    "entity": "Ponto de Interação",
+    "field": {
+      "type": "group",
+      "name": "point",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "label": "Posição X",
+          "default": 400
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "label": "Posição Y",
+          "default": 300
+        },
+        {
+          "name": "action",
+          "type": "library",
+          "label": "Exercício / Ação",
+          "options": [
+            "H5P.MultiChoice 1.16",
+            "H5P.TrueFalse 1.8"
+          ]
+        },
+        {
+          "name": "rewardItem",
+          "type": "text",
+          "label": "Nome do Item de Recompensa (Opcional)",
+          "optional": true,
+          "description": "Se preenchido, o jogador ganhará este item ao acertar a questão."
+        },
+        {
+          "name": "visualStyle",
+          "type": "select",
+          "label": "Estilo Visual",
+          "options": [
+            {
+              "value": "red_square",
+              "label": "Quadrado Vermelho - Default"
+            },
+            {
+              "value": "blue_square",
+              "label": "Quadrado Azul - Baú"
+            },
+            {
+              "value": "yellow_square",
+              "label": "Quadrado Amarelo - NPC"
+            }
+          ],
+          "default": "red_square"
+        }
+      ]
+    }
   },
   {
     "name": "scenario",

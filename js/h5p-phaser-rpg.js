@@ -59,20 +59,19 @@ H5P.PhaserRPGPrototype = (function ($) {
     $container.append(this.$modalOverlay);
 
     // Função para mostrar a interação (subconteúdo H5P)
-    this.showInteraction = function () {
+    this.showInteraction = function (interactionData, targetSprite) {
       // Mostra a div do Modal
       self.$modalOverlay.css('display', 'flex');
       self.$modalContentArea.empty(); // Limpa o container antes de instanciar novo conteúdo
 
-      var interactionPoint = self.params.interactionPoint;
-      if (!interactionPoint || !interactionPoint.action) {
+      if (!interactionData || !interactionData.action) {
         // Se não houver configuração de ação, apenas retoma
-        self.closeInteraction(true);
+        self.closeInteraction(true, interactionData, targetSprite);
         return;
       }
 
       // Instancia o subconteúdo usando a API nativa
-      var instance = H5P.newRunnable(interactionPoint.action, self.contentId, self.$modalContentArea, true, { parent: self });
+      var instance = H5P.newRunnable(interactionData.action, self.contentId, self.$modalContentArea, true, { parent: self });
 
       if (instance) {
         // Escuta os eventos do subconteúdo
@@ -95,25 +94,25 @@ H5P.PhaserRPGPrototype = (function ($) {
 
             if (isSuccess) {
               // Se acertou, fecha modal, destrói alvo e retoma jogo
-              self.closeInteraction(true);
+              self.closeInteraction(true, interactionData, targetSprite);
             }
           }
         });
       }
     };
 
-    this.closeInteraction = function (success) {
+    this.closeInteraction = function (success, interactionData, targetSprite) {
       self.$modalOverlay.css('display', 'none');
       if (self.game && self.game.scene) {
         var mainScene = self.game.scene.getScene('MainScene');
         if (mainScene) {
           if (success) {
             // Destruir alvo se acertou
-            mainScene.destroyTarget();
+            mainScene.destroyTarget(targetSprite);
             
             // Lógica de inventário
-            if (self.params.interactionPoint && self.params.interactionPoint.rewardItem) {
-              var rewardItem = self.params.interactionPoint.rewardItem;
+            if (interactionData && interactionData.rewardItem) {
+              var rewardItem = interactionData.rewardItem;
               if (rewardItem.trim() !== '') {
                 var inventory = self.game.registry.get('inventory') || [];
                 if (inventory.indexOf(rewardItem) === -1) {
@@ -219,17 +218,28 @@ H5P.PhaserRPGPrototype = (function ($) {
         // Armazena a velocidade para o update loop
         this.movementSpeed = speed;
 
-        var interactionParams = h5pInstance.params.interactionPoint || { x: 400, y: 300 };
+        var points = h5pInstance.params.interactionPoints || [];
+        this.interactionTargets = this.physics.add.staticGroup();
 
-        // Cria alvo (quadrado vermelho)
-        this.target = this.add.rectangle(interactionParams.x, interactionParams.y, 40, 40, 0xff0000);
-        this.physics.add.existing(this.target, true); // true para static body
+        points.forEach(function(point) {
+          var color = 0xff0000; // red_square default
+          if (point.visualStyle === 'blue_square') {
+            color = 0x0000ff;
+          } else if (point.visualStyle === 'yellow_square') {
+            color = 0xffff00;
+          }
+
+          var target = this.add.rectangle(point.x, point.y, 40, 40, color);
+          this.physics.add.existing(target, true);
+          target.interactionData = point;
+          this.interactionTargets.add(target);
+        }, this);
 
         // Colisão
-        this.physics.add.overlap(this.player, this.target, function () {
-          this.player.body.setVelocity(0);
+        this.physics.add.overlap(this.player, this.interactionTargets, function (player, target) {
+          player.body.setVelocity(0);
           this.physics.pause();
-          h5pInstance.showInteraction();
+          h5pInstance.showInteraction(target.interactionData, target);
         }, null, this);
 
         this.cameras.main.startFollow(this.player);
@@ -249,10 +259,9 @@ H5P.PhaserRPGPrototype = (function ($) {
 
         this.physics.add.collider(this.player, this.walls, this.handleWallCollision, this.processWallCollision, this);
       },
-      destroyTarget: function () {
-        if (this.target) {
-          this.target.destroy();
-          this.target = null;
+      destroyTarget: function (targetSprite) {
+        if (targetSprite) {
+          targetSprite.destroy();
         }
       },
       showRewardFeedback: function (itemName) {
