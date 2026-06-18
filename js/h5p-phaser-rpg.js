@@ -218,21 +218,25 @@ H5P.PhaserRPGPrototype = (function ($) {
         // Armazena a velocidade para o update loop
         this.movementSpeed = speed;
 
-        var points = h5pInstance.params.interactionPoints || [];
+        var points = this.registry.get('interactionCoordinates') || [];
         this.interactionTargets = this.physics.add.staticGroup();
 
-        points.forEach(function(point) {
-          var color = 0xff0000; // red_square default
-          if (point.visualStyle === 'blue_square') {
-            color = 0x0000ff;
-          } else if (point.visualStyle === 'yellow_square') {
-            color = 0xffff00;
-          }
+        points.forEach(function(point, index) {
+          var h5pContentData = h5pInstance.params.interactionPoints ? h5pInstance.params.interactionPoints[index] : null;
 
-          var target = this.add.rectangle(point.x, point.y, 40, 40, color);
-          this.physics.add.existing(target, true);
-          target.interactionData = point;
-          this.interactionTargets.add(target);
+          if (h5pContentData) {
+            var color = 0xff0000; // red_square default
+            if (h5pContentData.visualStyle === 'blue_square') {
+              color = 0x0000ff;
+            } else if (h5pContentData.visualStyle === 'yellow_square') {
+              color = 0xffff00;
+            }
+
+            var target = this.add.rectangle(point.x, point.y, 40, 40, color);
+            this.physics.add.existing(target, true);
+            target.interactionData = h5pContentData;
+            this.interactionTargets.add(target);
+          }
         }, this);
 
         // Colisão
@@ -245,10 +249,10 @@ H5P.PhaserRPGPrototype = (function ($) {
         this.cameras.main.startFollow(this.player);
 
         // Zonas de colisão
-        var collisionZones = this.registry.get('collisionZones') || [];
+        var collisionWalls = this.registry.get('collisionWalls') || [];
         this.walls = this.physics.add.staticGroup();
 
-        collisionZones.forEach(function (zona) {
+        collisionWalls.forEach(function (zona) {
           if (zona) {
             var wall = this.add.zone(zona.x, zona.y, zona.width, zona.height).setOrigin(0, 0);
             this.physics.add.existing(wall, true);
@@ -377,16 +381,22 @@ H5P.PhaserRPGPrototype = (function ($) {
 
     // Resolve caminho do background
     var bgUrl = null;
-    var collisionZones = [];
+    var mapData = { walls: [], points: [] };
     if (this.params.scenario) {
       if (this.params.scenario.backgroundImage && this.params.scenario.backgroundImage.path) {
         bgUrl = H5P.getPath(this.params.scenario.backgroundImage.path, this.contentId);
       }
       if (this.params.scenario.collisionZonesMap) {
         try {
-          collisionZones = JSON.parse(this.params.scenario.collisionZonesMap);
+          var parsed = JSON.parse(this.params.scenario.collisionZonesMap);
+          if (Array.isArray(parsed)) {
+            mapData.walls = parsed;
+          } else if (parsed && typeof parsed === 'object') {
+            mapData.walls = parsed.walls || [];
+            mapData.points = parsed.points || [];
+          }
         } catch (e) {
-          collisionZones = [];
+          mapData = { walls: [], points: [] };
         }
       }
     }
@@ -397,7 +407,8 @@ H5P.PhaserRPGPrototype = (function ($) {
     this.game.registry.set('movementSpeed', this.params.movementSpeed);
     this.game.registry.set('backgroundColor', this.params.backgroundColor);
     this.game.registry.set('bgUrl', bgUrl);
-    this.game.registry.set('collisionZones', collisionZones);
+    this.game.registry.set('collisionWalls', mapData.walls);
+    this.game.registry.set('interactionCoordinates', mapData.points);
 
     // Dispara um resize inicial para garantir o alinhamento
     this.trigger('resize');

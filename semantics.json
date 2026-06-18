@@ -24,22 +24,11 @@
     "type": "list",
     "label": "Pontos de Interação",
     "entity": "Ponto de Interação",
+    "description": "O exercício #1 desta lista corresponderá ao Marcador #1 desenhado no mapa visual acima.",
     "field": {
       "type": "group",
       "name": "point",
       "fields": [
-        {
-          "name": "x",
-          "type": "number",
-          "label": "Posição X",
-          "default": 400
-        },
-        {
-          "name": "y",
-          "type": "number",
-          "label": "Posição Y",
-          "default": 300
-        },
         {
           "name": "action",
           "type": "library",
@@ -92,7 +81,7 @@
       {
         "name": "collisionZonesMap",
         "type": "text",
-        "label": "Zonas de Colisão",
+        "label": "Mapeamento Visual do Cenário",
         "widget": "phaserCollisionMap",
         "description": "Desenhe os blocos de colisão no mapa clicando e arrastando sobre a imagem."
       }
