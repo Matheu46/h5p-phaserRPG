@@ -20,3 +20,40 @@
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
+
+.h5p-phaser-dialogue-box {
+  position: absolute;
+  bottom: 10px;
+  left: 5%;
+  width: 90%;
+  height: 100px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 3px solid #ffffff;
+  border-radius: 8px;
+  color: #ffffff;
+  padding: 15px;
+  font-family: monospace, sans-serif;
+  box-sizing: border-box;
+  display: none;
+  z-index: 999;
+  cursor: pointer;
+}
+
+.h5p-phaser-dialogue-box .dialogue-text {
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.h5p-phaser-dialogue-box .dialogue-indicator {
+  position: absolute;
+  bottom: 10px;
+  right: 15px;
+  font-size: 12px;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}

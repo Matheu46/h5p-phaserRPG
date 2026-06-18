@@ -55,8 +55,51 @@ H5P.PhaserRPGPrototype = (function ($) {
 
     this.$modalOverlay.append(this.$modalContentArea);
 
+    // Cria a caixa de diálogo
+    this.$dialogueBox = $('<div>', {
+      'class': 'h5p-phaser-dialogue-box'
+    });
+    
+    this.$dialogueText = $('<p>', {
+      'class': 'dialogue-text'
+    }).appendTo(this.$dialogueBox);
+
+    this.$dialogueIndicator = $('<div>', {
+      'class': 'dialogue-indicator',
+      'text': '▼'
+    }).appendTo(this.$dialogueBox);
+
     $container.append(this.$gameContainer);
     $container.append(this.$modalOverlay);
+    $container.append(this.$dialogueBox);
+
+    // Função para mostrar o diálogo
+    this.showDialogue = function (interactionData, targetSprite) {
+      if (interactionData && interactionData.npcDialogue && interactionData.npcDialogue.trim() !== '') {
+        self.$dialogueText.text(interactionData.npcDialogue);
+        self.$dialogueBox.css('display', 'block');
+        
+        var advanceDialogue = function() {
+          self.$dialogueBox.css('display', 'none');
+          self.$dialogueBox.off('click', advanceDialogue);
+          $(document).off('keydown', spaceHandler);
+          self.showInteraction(interactionData, targetSprite);
+        };
+        
+        var spaceHandler = function(e) {
+          if (e.code === 'Space' || e.key === ' ') {
+            e.preventDefault();
+            advanceDialogue();
+          }
+        };
+
+        self.$dialogueBox.on('click', advanceDialogue);
+        $(document).on('keydown', spaceHandler);
+      } else {
+        // Pula o diálogo se não existir
+        self.showInteraction(interactionData, targetSprite);
+      }
+    };
 
     // Função para mostrar a interação (subconteúdo H5P)
     this.showInteraction = function (interactionData, targetSprite) {
@@ -243,7 +286,7 @@ H5P.PhaserRPGPrototype = (function ($) {
         this.physics.add.overlap(this.player, this.interactionTargets, function (player, target) {
           player.body.setVelocity(0);
           this.physics.pause();
-          h5pInstance.showInteraction(target.interactionData, target);
+          h5pInstance.showDialogue(target.interactionData, target);
         }, null, this);
 
         this.cameras.main.startFollow(this.player);

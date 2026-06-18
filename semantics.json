@@ -30,6 +30,12 @@
       "name": "point",
       "fields": [
         {
+          "name": "npcDialogue",
+          "type": "text",
+          "label": "Diálogo/Mensagem do NPC",
+          "default": "Olá, estudante! Preciso da tua ajuda para resolver um problema. Consegue me ajudar?"
+        },
+        {
           "name": "action",
           "type": "library",
           "label": "Exercício / Ação",
